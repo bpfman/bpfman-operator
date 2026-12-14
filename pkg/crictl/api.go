@@ -19,14 +19,14 @@ package crictl
 import "context"
 
 // GetContainerPIDsFromPod retrieves container process information for
-// the specified pod. This is the recommended way to get container
+// the named pod in the given namespace. This is the recommended way to get container
 // PIDs for most use cases.
-func GetContainerPIDsFromPod(ctx context.Context, podName string, containerNames []string) ([]ContainerPIDInfo, error) {
+func GetContainerPIDsFromPod(ctx context.Context, podNamespace string, podName string, containerNames []string) ([]ContainerPIDInfo, error) {
 	client, err := NewClient(ctx)
 	if err != nil {
 		return nil, err
 	}
 	defer client.Close()
 
-	return client.GetContainerInfoFromPod(ctx, podName, containerNames)
+	return client.GetContainerInfoFromPod(ctx, podNamespace, podName, containerNames)
 }

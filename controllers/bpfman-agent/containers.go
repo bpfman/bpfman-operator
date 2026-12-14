@@ -162,9 +162,9 @@ func getContainerInfo(ctx context.Context, podList *v1.PodList, containerNames *
 	for i, pod := range podList.Items {
 		logger.V(1).Info("Pod", "index", i, "Name", pod.Name, "Namespace", pod.Namespace, "NodeName", pod.Spec.NodeName)
 
-		containerInfos, err := getContainerInfoFromPod(ctx, pod.Name, containerNames, logger)
+		containerInfos, err := getContainerInfoFromPod(ctx, pod.Namespace, pod.Name, containerNames, logger)
 		if err != nil {
-			return nil, fmt.Errorf("failed to get container info for pod %s: %w", pod.Name, err)
+			return nil, fmt.Errorf("failed to get container info for pod %s/%s: %w", pod.Namespace, pod.Name, err)
 		}
 
 		containers = append(containers, containerInfos...)
@@ -180,7 +180,7 @@ func getContainerInfo(ctx context.Context, podList *v1.PodList, containerNames *
 // If containerNames is nil, all containers in the pod are returned.
 // If it points to an empty slice, no containers will be selected. If
 // it contains names, only matching containers are included.
-func getContainerInfoFromPod(ctx context.Context, podName string, containerNames *[]string, logger logr.Logger) ([]ContainerInfo, error) {
+func getContainerInfoFromPod(ctx context.Context, podNamespace string, podName string, containerNames *[]string, logger logr.Logger) ([]ContainerInfo, error) {
 	// Convert containerNames to slice if provided
 	var nameSlice []string
 	if containerNames != nil {
@@ -190,7 +190,7 @@ func getContainerInfoFromPod(ctx context.Context, podName string, containerNames
 	crictlCtx, cancel := context.WithTimeout(ctx, containerDiscoveryTimeout)
 	defer cancel()
 
-	pidInfos, err := crictl.GetContainerPIDsFromPod(crictlCtx, podName, nameSlice)
+	pidInfos, err := crictl.GetContainerPIDsFromPod(crictlCtx, podNamespace, podName, nameSlice)
 	if err != nil {
 		return nil, err
 	}

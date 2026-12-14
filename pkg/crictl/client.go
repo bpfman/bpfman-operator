@@ -205,9 +205,9 @@ func (c *Client) inspectContainer(ctx context.Context, containerID string) (*Ins
 }
 
 // GetContainerInfoFromPod retrieves container information for the
-// specified pod.
-func (c *Client) GetContainerInfoFromPod(ctx context.Context, podName string, containerNames []string) ([]ContainerPIDInfo, error) {
-	podsResp, err := c.listPods(ctx, podName)
+// named pod in the given namespace.
+func (c *Client) GetContainerInfoFromPod(ctx context.Context, podNamespace string, podName string, containerNames []string) ([]ContainerPIDInfo, error) {
+	podsResp, err := c.listPods(ctx, "")
 	if err != nil {
 		return nil, fmt.Errorf("listing pods: %w", err)
 	}
@@ -227,6 +227,7 @@ func (c *Client) GetContainerInfoFromPod(ctx context.Context, podName string, co
 	}
 
 	return processContainerInfoFromPod(
+		podNamespace,
 		podName,
 		containerNames,
 		podsResp.Items,
