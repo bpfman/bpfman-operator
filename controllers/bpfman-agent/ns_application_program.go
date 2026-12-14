@@ -622,7 +622,7 @@ func (r *NsBpfApplicationReconciler) isLoaded(ctx context.Context) bool {
 
 func (r *NsBpfApplicationReconciler) getLoadRequest() (*gobpfman.LoadRequest, error) {
 
-	bytecode, err := bpfmanagentinternal.GetBytecode(r.Client, &r.currentApp.Spec.BpfAppCommon.ByteCode)
+	bytecode, err := bpfmanagentinternal.GetNamespacedBytecode(r.Client, &r.currentApp.Spec.BpfAppCommon.ByteCode, r.currentApp.Namespace)
 	if err != nil {
 		return nil, fmt.Errorf("failed to process bytecode selector: %v", err)
 	}

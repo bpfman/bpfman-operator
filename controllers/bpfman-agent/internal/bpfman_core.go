@@ -45,6 +45,8 @@ func imagePullPolicyConversion(policy bpfmaniov1alpha1.PullPolicy) int32 {
 	}
 }
 
+// GetBytecode returns the bytecode location for a ClusterBpfApplication. The
+// image pull Secret is read from the namespace named in the selector.
 func GetBytecode(c client.Client, b *bpfmaniov1alpha1.ByteCodeSelector) (*gobpfman.BytecodeLocation, error) {
 	if b.Image != nil {
 		bytecodeImage := b.Image
@@ -91,6 +93,18 @@ func GetBytecode(c client.Client, b *bpfmaniov1alpha1.ByteCodeSelector) (*gobpfm
 			Location: &gobpfman.BytecodeLocation_File{File: *b.Path},
 		}, nil
 	}
+}
+
+// GetNamespacedBytecode returns the bytecode location for a BpfApplication in
+// the given namespace. The agent reads Secrets with cluster-wide access, so an
+// image pull Secret outside that namespace is rejected.
+func GetNamespacedBytecode(c client.Client, b *bpfmaniov1alpha1.ByteCodeSelector, namespace string) (*gobpfman.BytecodeLocation, error) {
+	if b.Image != nil && b.Image.ImagePullSecret != nil && b.Image.ImagePullSecret.Namespace != namespace {
+		return nil, fmt.Errorf("image pull secret %s is in namespace %s: a BpfApplication in namespace %s can only use a pull secret from its own namespace",
+			b.Image.ImagePullSecret.Name, b.Image.ImagePullSecret.Namespace, namespace)
+	}
+
+	return GetBytecode(c, b)
 }
 
 func LoadBpfmanProgram(ctx context.Context, bpfmanClient gobpfman.BpfmanClient,
