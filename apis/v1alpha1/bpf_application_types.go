@@ -148,6 +148,7 @@ type BpfApplicationProgram struct {
 // loaded. eBPF programs that are grouped together under the same
 // BpfApplication instance can share maps and global data between the eBPF
 // programs loaded on the same Kubernetes Node.
+// +kubebuilder:validation:XValidation:rule="!has(self.byteCode.path)",message="byteCode.path is not allowed in a BpfApplication; use byteCode.image"
 type BpfApplicationSpec struct {
 	BpfAppCommon `json:",inline"`
 

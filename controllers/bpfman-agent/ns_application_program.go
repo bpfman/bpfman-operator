@@ -309,41 +309,37 @@ func (r *NsBpfApplicationReconciler) getProgramReconciler(prog *bpfmaniov1alpha1
 
 	var rec ProgramReconciler
 
+	// Every program of a namespaced BpfApplication is confined to the
+	// application's own namespace.
+	common := NsProgramReconcilerCommon{
+		currentProgram:      prog,
+		currentProgramState: progState,
+		namespace:           r.currentApp.Namespace,
+	}
+
 	switch prog.Type {
 	case bpfmaniov1alpha1.ProgTypeUprobe, bpfmaniov1alpha1.ProgTypeUretprobe:
 		rec = &NsUprobeProgramReconciler{
-			ReconcilerCommon: r.ReconcilerCommon,
-			NsProgramReconcilerCommon: NsProgramReconcilerCommon{
-				currentProgram:      prog,
-				currentProgramState: progState,
-			},
+			ReconcilerCommon:          r.ReconcilerCommon,
+			NsProgramReconcilerCommon: common,
 		}
 
 	case bpfmaniov1alpha1.ProgTypeTC:
 		rec = &NsTcProgramReconciler{
-			ReconcilerCommon: r.ReconcilerCommon,
-			NsProgramReconcilerCommon: NsProgramReconcilerCommon{
-				currentProgram:      prog,
-				currentProgramState: progState,
-			},
+			ReconcilerCommon:          r.ReconcilerCommon,
+			NsProgramReconcilerCommon: common,
 		}
 
 	case bpfmaniov1alpha1.ProgTypeTCX:
 		rec = &NsTcxProgramReconciler{
-			ReconcilerCommon: r.ReconcilerCommon,
-			NsProgramReconcilerCommon: NsProgramReconcilerCommon{
-				currentProgram:      prog,
-				currentProgramState: progState,
-			},
+			ReconcilerCommon:          r.ReconcilerCommon,
+			NsProgramReconcilerCommon: common,
 		}
 
 	case bpfmaniov1alpha1.ProgTypeXDP:
 		rec = &NsXdpProgramReconciler{
-			ReconcilerCommon: r.ReconcilerCommon,
-			NsProgramReconcilerCommon: NsProgramReconcilerCommon{
-				currentProgram:      prog,
-				currentProgramState: progState,
-			},
+			ReconcilerCommon:          r.ReconcilerCommon,
+			NsProgramReconcilerCommon: common,
 		}
 
 	default:
@@ -622,7 +618,7 @@ func (r *NsBpfApplicationReconciler) isLoaded(ctx context.Context) bool {
 
 func (r *NsBpfApplicationReconciler) getLoadRequest() (*gobpfman.LoadRequest, error) {
 
-	bytecode, err := bpfmanagentinternal.GetBytecode(r.Client, &r.currentApp.Spec.BpfAppCommon.ByteCode)
+	bytecode, err := bpfmanagentinternal.GetNamespacedBytecode(r.Client, &r.currentApp.Spec.BpfAppCommon.ByteCode, r.currentApp.Namespace)
 	if err != nil {
 		return nil, fmt.Errorf("failed to process bytecode selector: %v", err)
 	}

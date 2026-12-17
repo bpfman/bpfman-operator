@@ -1212,6 +1212,9 @@ spec:
             - nodeSelector
             - programs
             type: object
+            x-kubernetes-validations:
+            - message: byteCode.path is not allowed in a BpfApplication; use byteCode.image
+              rule: '!has(self.byteCode.path)'
           status:
             description: |-
               status reflects the status of a BPF Application and indicates if all the

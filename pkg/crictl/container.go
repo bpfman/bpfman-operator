@@ -18,13 +18,17 @@ package crictl
 
 import (
 	"fmt"
+
+	runtime "k8s.io/cri-api/pkg/apis/runtime/v1"
 )
 
-// findPodByNameWithNamespace returns the pod object for the named
-// pod, or nil if not found.
-func findPodByNameWithNamespace(pods []PodInfo, podName string) *PodInfo {
+// findReadyPod returns the ready pod sandbox with the given namespace
+// and name, or nil if there is none. The kubelet sets these on the
+// sandbox from the pod. Only the current attempt at a pod is ready.
+func findReadyPod(pods []PodInfo, podNamespace string, podName string) *PodInfo {
 	for _, pod := range pods {
-		if pod.Metadata.Name == podName {
+		if pod.Metadata.Namespace == podNamespace && pod.Metadata.Name == podName &&
+			pod.State == runtime.PodSandboxState_SANDBOX_READY.String() {
 			return &pod
 		}
 	}
@@ -96,20 +100,21 @@ func buildContainerPIDInfo(podName string, namespace string, container Container
 // processContainerInfoFromPod extracts container PID information from
 // pod data.
 func processContainerInfoFromPod(
+	podNamespace string,
 	podName string,
 	containerNames []string,
 	pods []PodInfo,
 	containers []ContainerInfo,
 	inspectResults map[string]map[string]interface{},
 ) ([]ContainerPIDInfo, error) {
-	pod := findPodByNameWithNamespace(pods, podName)
+	pod := findReadyPod(pods, podNamespace, podName)
 	if pod == nil {
-		return nil, fmt.Errorf("pod %s not found", podName)
+		return nil, nil
 	}
 
 	var podContainers []ContainerInfo
 	for _, container := range containers {
-		if container.PodID == pod.ID {
+		if container.PodID == pod.ID && container.State == runtime.ContainerState_CONTAINER_RUNNING.String() {
 			podContainers = append(podContainers, container)
 		}
 	}
@@ -128,7 +133,7 @@ func processContainerInfoFromPod(
 			return nil, fmt.Errorf("container %s: %w", container.ID, err)
 		}
 
-		result = append(result, buildContainerPIDInfo(podName, pod.Metadata.Namespace, container, pid))
+		result = append(result, buildContainerPIDInfo(pod.Metadata.Name, pod.Metadata.Namespace, container, pid))
 	}
 
 	return result, nil
